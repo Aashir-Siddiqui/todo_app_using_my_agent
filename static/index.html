@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            max-width: 520px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            color: #333;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        #add-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 0.6rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        button {
+            padding: 0.6rem 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #f7f7f7;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        button:hover {
+            background: #eaeaea;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        li {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #eee;
+        }
+        li.completed span {
+            text-decoration: line-through;
+            color: #888;
+        }
+        span.title {
+            flex: 1;
+        }
+        button.toggle {
+            background: #fff;
+            border-color: #ccc;
+        }
+        button.delete {
+            color: #b00;
+            border-color: #b00;
+            background: #fff;
+        }
+        button.delete:hover {
+            background: #fee;
+        }
+    </style>
+</head>
+<body>
+    <h1>Todos</h1>
+    <form id="add-form">
+        <input type="text" id="title-input" placeholder="What needs to be done?" required>
+        <button type="submit">Add</button>
+    </form>
+    <ul id="todo-list"></ul>
+
+    <script>
+        const API_BASE = "/todos";
+        const listEl = document.getElementById("todo-list");
+        const form = document.getElementById("add-form");
+        const input = document.getElementById("title-input");
+
+        async function loadTodos() {
+            const res = await fetch(`${API_BASE}/`);
+            const todos = await res.json();
+            listEl.innerHTML = "";
+            for (const todo of todos) {
+                const li = document.createElement("li");
+                if (todo.completed) {
+                    li.classList.add("completed");
+                }
+
+                const span = document.createElement("span");
+                span.className = "title";
+                span.textContent = todo.title;
+
+                const toggleBtn = document.createElement("button");
+                toggleBtn.type = "button";
+                toggleBtn.className = "toggle";
+                toggleBtn.textContent = todo.completed ? "Undo" : "Done";
+                toggleBtn.onclick = async () => {
+                    await fetch(`${API_BASE}/${todo.id}/toggle`, { method: "PATCH" });
+                    loadTodos();
+                };
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "delete";
+                delBtn.textContent = "Delete";
+                delBtn.onclick = async () => {
+                    await fetch(`${API_BASE}/${todo.id}`, { method: "DELETE" });
+                    loadTodos();
+                };
+
+                li.appendChild(span);
+                li.appendChild(toggleBtn);
+                li.appendChild(delBtn);
+                listEl.appendChild(li);
+            }
+        }
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const title = input.value.trim();
+            if (!title) return;
+            await fetch(`${API_BASE}/`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title }),
+            });
+            input.value = "";
+            loadTodos();
+        };
+
+        loadTodos();
+    </script>
+</body>
+</html>
